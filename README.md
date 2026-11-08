@@ -133,17 +133,19 @@ Start all services using root convenience scripts in separate terminal windows:
 
 ```bash
 # Terminal 1: Origin Server (Port 8000)
-npm run start:origin
+npm run start:origin        # or 'npm run dev:origin' with nodemon hot-reload
 
 # Terminal 2: Four Edge Servers (Ports 8001, 8002, 8003, 8004)
-npm run start:edges
+npm run start:edges         # or 'npm run dev:edges' with nodemon hot-reload
 
 # Terminal 3: Central CDN Router (Port 9000)
-npm run start:router
+npm run start:router        # or 'npm run dev:router' with nodemon hot-reload
 
 # Terminal 4: React Dashboard (Port 5173)
 npm run dev:frontend
 ```
+
+> **Hot-Reload with Nodemon**: Run `npm run dev:backend` or any `dev:*` script to automatically restart backend processes whenever backend source files change. Configuration is managed via [`backend/nodemon.json`](file:///backend/nodemon.json), which monitors `js`, `json`, and `ejs` templates while ignoring content uploads and logs.
 
 Once running:
 - **React Dashboard**: Open [http://localhost:5173](http://localhost:5173)

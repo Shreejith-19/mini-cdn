@@ -1,0 +1,24 @@
+{
+  "watch": [
+    "server.js",
+    "origin/",
+    "edge/",
+    "router/",
+    "metrics/",
+    "config/",
+    "middleware/",
+    "views/"
+  ],
+  "ext": "js,json,ejs",
+  "ignore": [
+    "origin/storage/**",
+    "node_modules/**",
+    "**/*.test.js",
+    "test-*.js",
+    "benchmarks/**"
+  ],
+  "delay": "250",
+  "env": {
+    "NODE_ENV": "development"
+  }
+}

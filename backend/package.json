@@ -13,7 +13,10 @@
     "start:newyork": "node edge/edgeServer.js --edge=newyork",
     "start:edges": "node edge/startEdges.js",
     "start:router": "node router/routerServer.js",
-    "dev": "node --watch server.js",
+    "dev": "nodemon server.js",
+    "dev:origin": "nodemon server.js",
+    "dev:router": "nodemon router/routerServer.js",
+    "dev:edges": "nodemon edge/startEdges.js",
     "test": "node verify.js",
     "test:origin": "node origin/origin.test.js",
     "test:edge": "node edge/edge.test.js",
@@ -29,5 +32,8 @@
     "ejs": "^3.1.10",
     "express": "^4.21.2",
     "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }
