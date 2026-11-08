@@ -169,7 +169,9 @@ export async function executeCdnRequest(filename, options = {}) {
   if (options.strategy) {
     queryParams.set('strategy', options.strategy);
   }
-  const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
+  // Anti-browser-cache nonce so the browser never intercepts or replays simulation requests locally
+  queryParams.set('_t', Date.now().toString());
+  const queryString = `?${queryParams.toString()}`;
   const url = `${ROUTER_URL}/cdn/content/${encodeURIComponent(filename)}${queryString}`;
 
   const headers = {};
@@ -180,7 +182,10 @@ export async function executeCdnRequest(filename, options = {}) {
     headers['X-Request-Id'] = options.requestId;
   }
 
-  const res = await fetch(url, { headers });
+  const res = await fetch(url, {
+    headers,
+    cache: 'no-store'
+  });
   const duration = Math.round(performance.now() - start);
 
   const requestId = res.headers.get('x-request-id') || options.requestId || `req-${Date.now()}`;

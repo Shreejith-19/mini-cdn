@@ -103,6 +103,7 @@ export function createRouterApp(customConfig = {}) {
       'X-Cache',
       'X-Origin-Contacted',
       'X-Edge-Port',
+      'X-Origin-Cache-Control',
       'Content-Type',
       'ETag',
       'Content-Length'
@@ -548,11 +549,14 @@ export function createRouterApp(customConfig = {}) {
       res.setHeader('X-Edge-Port', selectedEdge.port);
       res.setHeader('X-Origin-Contacted', originContacted);
 
-      // Forward caching & content headers
+      // Forward caching & content headers (prevent browser HTTP caching of simulation requests)
       if (edgeRes.headers.get('x-cache')) res.setHeader('X-Cache', edgeRes.headers.get('x-cache'));
       if (edgeRes.headers.get('content-type')) res.setHeader('Content-Type', edgeRes.headers.get('content-type'));
       if (edgeRes.headers.get('etag')) res.setHeader('ETag', edgeRes.headers.get('etag'));
-      if (edgeRes.headers.get('cache-control')) res.setHeader('Cache-Control', edgeRes.headers.get('cache-control'));
+      if (edgeRes.headers.get('cache-control')) {
+        res.setHeader('X-Origin-Cache-Control', edgeRes.headers.get('cache-control'));
+      }
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Content-Length', buffer.length);
       res.setHeader('Access-Control-Allow-Origin', '*');
 
