@@ -157,7 +157,7 @@ services:
     networks:
       - cdn-network
 
-  # 7. React Telemetry Dashboard (Port 5173)
+  # 7. Angular Telemetry Dashboard (Port 5173)
   frontend:
     build:
       context: ./frontend
@@ -166,9 +166,7 @@ services:
     ports:
       - "5173:5173"
     environment:
-      - VITE_PORT=5173
-      - VITE_ROUTER_URL=http://localhost:9000
-      - VITE_ORIGIN_URL=http://localhost:8000
+      - PORT=5173
     depends_on:
       - router
     networks:

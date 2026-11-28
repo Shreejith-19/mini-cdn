@@ -1,0 +1,498 @@
+<div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
+  <!-- Header & Description -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+    <div>
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+          <lucide-icon [img]="icons.Zap" class="w-4 h-4"></lucide-icon>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 tracking-tight">
+          Interactive Request Simulator
+        </h3>
+      </div>
+      <p class="text-xs text-slate-500 mt-1">
+        Dispatch live client requests through the CDN Router (<code class="text-blue-600 font-mono">:9000</code>) to evaluate routing algorithms and observe edge cache behavior.
+      </p>
+    </div>
+
+    <!-- Quick purge caches button -->
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="handleClearAllCaches()"
+        [disabled]="cacheClearing || loading"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 transition disabled:opacity-50"
+        title="Purge all 4 edge caches to test cold Cache MISS again"
+      >
+        <lucide-icon
+          [img]="cacheClearing ? icons.RefreshCw : icons.RotateCcw"
+          class="w-3.5 h-3.5 text-slate-500"
+          [class.animate-spin]="cacheClearing"
+        ></lucide-icon>
+        <span>Purge Edge Caches</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Cache clear notification -->
+  @if (cacheClearNotice) {
+    <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+      <lucide-icon [img]="icons.CheckCircle2" class="w-4 h-4 text-emerald-600 shrink-0"></lucide-icon>
+      <span>{{ cacheClearNotice }}</span>
+    </div>
+  }
+
+  <!-- Simulation Controls: File Selection & Routing Algorithm -->
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+    <!-- File Selection -->
+    <div class="md:col-span-5 space-y-1.5">
+      <label class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+        <lucide-icon [img]="icons.FileText" class="w-3.5 h-3.5 text-slate-500"></lucide-icon>
+        <span>Select Available File</span>
+      </label>
+      <select
+        [(ngModel)]="selectedFile"
+        [disabled]="loading"
+        class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm disabled:bg-slate-100"
+      >
+        @for (file of availableFiles; track file) {
+          <option [value]="file">{{ file }}</option>
+        }
+      </select>
+
+      <!-- Quick preset chips -->
+      <div class="flex items-center gap-1.5 flex-wrap pt-1">
+        <span class="text-[11px] text-slate-400">Presets:</span>
+        @for (file of quickPresets; track file) {
+          <button
+            type="button"
+            (click)="selectedFile = file"
+            [disabled]="loading"
+            [ngClass]="selectedFile === file ? 'bg-blue-100 text-blue-700 border border-blue-300' : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'"
+            class="text-[11px] px-2 py-0.5 rounded font-medium transition"
+          >
+            {{ file }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Routing Algorithm Selection -->
+    <div class="md:col-span-4 space-y-1.5">
+      <label class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+        <lucide-icon [img]="icons.Cpu" class="w-3.5 h-3.5 text-slate-500"></lucide-icon>
+        <span>Routing Algorithm</span>
+      </label>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          (click)="routingAlgorithm = 'ROUND_ROBIN'"
+          [disabled]="loading"
+          [ngClass]="routingAlgorithm === 'ROUND_ROBIN' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'"
+          class="px-3 py-2 rounded-lg text-xs font-semibold border transition text-left"
+        >
+          <div class="font-bold">Round Robin</div>
+          <div class="text-[10px] font-normal" [ngClass]="routingAlgorithm === 'ROUND_ROBIN' ? 'text-blue-100' : 'text-slate-400'">
+            Cycles across healthy edges
+          </div>
+        </button>
+
+        <button
+          type="button"
+          (click)="routingAlgorithm = 'LOWEST_LATENCY'"
+          [disabled]="loading"
+          [ngClass]="routingAlgorithm === 'LOWEST_LATENCY' ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'"
+          class="px-3 py-2 rounded-lg text-xs font-semibold border transition text-left"
+        >
+          <div class="font-bold">Lowest Latency</div>
+          <div class="text-[10px] font-normal" [ngClass]="routingAlgorithm === 'LOWEST_LATENCY' ? 'text-blue-100' : 'text-slate-400'">
+            Fastest simulated edge
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Dispatch Action Buttons -->
+    <div class="md:col-span-3 space-y-1.5 flex flex-col justify-end">
+      <label class="text-xs font-semibold text-slate-700">Actions</label>
+      <div class="space-y-1.5">
+        <button
+          type="button"
+          (click)="sendSingleRequest()"
+          [disabled]="loading || !selectedFile"
+          class="w-full h-9 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold text-xs rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm"
+        >
+          @if (loading) {
+            <lucide-icon [img]="icons.RefreshCw" class="w-3.5 h-3.5 animate-spin"></lucide-icon>
+            <span>Dispatching...</span>
+          } @else {
+            <lucide-icon [img]="icons.Play" class="w-3.5 h-3.5 fill-current"></lucide-icon>
+            <span>Send Request</span>
+          }
+        </button>
+
+        <button
+          type="button"
+          (click)="sendMultipleRequests(3)"
+          [disabled]="loading || !selectedFile"
+          class="w-full h-8 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-[11px] rounded-lg transition flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
+          title="Sends 3 requests in sequence to observe the 1st Cache MISS followed by Cache HITs"
+        >
+          <lucide-icon [img]="icons.Sparkles" class="w-3.5 h-3.5 text-blue-600"></lucide-icon>
+          <span>Send 3x (Test MISS &amp; HIT)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error alert -->
+  @if (error) {
+    <div class="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+      <lucide-icon [img]="icons.AlertCircle" class="w-4 h-4 text-rose-600 shrink-0"></lucide-icon>
+      <div>
+        <span class="font-semibold">Request Failed: </span>
+        <span>{{ error }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- Request Flow Visualization (Client -> Router -> Edge -> Origin) -->
+  @if (lastResult) {
+    <div class="space-y-4 pt-2">
+      <div class="flex items-center justify-between">
+        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
+          <lucide-icon [img]="icons.Layers" class="w-3.5 h-3.5 text-blue-600"></lucide-icon>
+          <span>Request Flow Journey</span>
+        </h4>
+        <div class="flex items-center gap-2">
+          <span
+            [ngClass]="lastResult.cacheStatus === 'HIT' ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-amber-50 text-amber-700 border-amber-300'"
+            class="px-2.5 py-0.5 rounded-full text-xs font-bold border"
+          >
+            {{ lastResult.cacheStatus === 'HIT' ? '✓ Cache HIT (Origin Bypassed)' : '⚠ Cache MISS (Origin Contacted)' }}
+          </span>
+        </div>
+      </div>
+
+      <div
+        [ngClass]="lastResult.cacheStatus === 'HIT' ? 'bg-emerald-50/30 border-emerald-200' : 'bg-amber-50/30 border-amber-200'"
+        class="p-4 rounded-xl border transition-all"
+      >
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 relative">
+          <!-- Step 1: Client -->
+          <div class="bg-white border border-slate-200 rounded-lg p-3 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Step 1</span>
+                <lucide-icon [img]="icons.Globe" class="w-3.5 h-3.5 text-slate-500"></lucide-icon>
+              </div>
+              <div class="font-bold text-xs text-slate-900">Client / Browser</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Origin: 127.0.0.1</p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-medium text-slate-600">
+              Total Latency: <span class="font-bold text-slate-900">{{ lastResult.latencyMs }} ms</span>
+            </div>
+          </div>
+
+          <!-- Step 2: CDN Router -->
+          <div class="bg-white border border-blue-200 rounded-lg p-3 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600">Step 2</span>
+                <lucide-icon [img]="icons.Cpu" class="w-3.5 h-3.5 text-blue-600"></lucide-icon>
+              </div>
+              <div class="font-bold text-xs text-slate-900">CDN Router (:9000)</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">
+                Strategy: <span class="font-semibold text-blue-700">{{ lastResult.strategy }}</span>
+              </p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-medium text-slate-600">
+              Target: <span class="font-semibold text-slate-900">{{ lastResult.selectedEdge }}</span>
+            </div>
+          </div>
+
+          <!-- Step 3: Selected Edge -->
+          <div
+            [ngClass]="lastResult.cacheStatus === 'HIT' ? 'border-emerald-400 ring-1 ring-emerald-400/20' : 'border-amber-400 ring-1 ring-amber-400/20'"
+            class="bg-white border rounded-lg p-3 shadow-xs flex flex-col justify-between"
+          >
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span
+                  [ngClass]="lastResult.cacheStatus === 'HIT' ? 'text-emerald-600' : 'text-amber-600'"
+                  class="text-[10px] font-bold uppercase tracking-wider"
+                >
+                  Step 3
+                </span>
+                <lucide-icon
+                  [img]="icons.Server"
+                  class="w-3.5 h-3.5"
+                  [ngClass]="lastResult.cacheStatus === 'HIT' ? 'text-emerald-600' : 'text-amber-600'"
+                ></lucide-icon>
+              </div>
+              <div class="font-bold text-xs text-slate-900 truncate">
+                {{ lastResult.selectedEdge || 'Selected Edge' }}
+              </div>
+              <div class="mt-1">
+                <span
+                  [ngClass]="lastResult.cacheStatus === 'HIT' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                  class="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold uppercase"
+                >
+                  CACHE {{ lastResult.cacheStatus }}
+                </span>
+              </div>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-medium text-slate-600">
+              Simulated: <span class="text-slate-900 font-semibold">{{ lastResult.simulatedLatency || '0ms' }}</span>
+            </div>
+          </div>
+
+          <!-- Step 4: Origin Server (Only on Cache MISS) -->
+          <div
+            [ngClass]="lastResult.cacheStatus === 'MISS' ? 'bg-white border border-amber-400 ring-1 ring-amber-400/20' : 'bg-slate-100/60 border border-dashed border-slate-300 opacity-60'"
+            class="rounded-lg p-3 shadow-xs flex flex-col justify-between transition-all"
+          >
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span
+                  [ngClass]="lastResult.cacheStatus === 'MISS' ? 'text-amber-700' : 'text-slate-400'"
+                  class="text-[10px] font-bold uppercase tracking-wider"
+                >
+                  Step 4 {{ lastResult.cacheStatus === 'MISS' ? '(Active)' : '(Bypassed)' }}
+                </span>
+                <lucide-icon
+                  [img]="icons.HardDrive"
+                  class="w-3.5 h-3.5"
+                  [ngClass]="lastResult.cacheStatus === 'MISS' ? 'text-amber-600' : 'text-slate-400'"
+                ></lucide-icon>
+              </div>
+              <div
+                [ngClass]="lastResult.cacheStatus === 'MISS' ? 'text-slate-900' : 'text-slate-400'"
+                class="font-bold text-xs"
+              >
+                Origin Server (:8000)
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">
+                {{ lastResult.cacheStatus === 'MISS' ? 'Disk Storage Read' : 'Zero Origin Load' }}
+              </p>
+            </div>
+            <div class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-semibold">
+              @if (lastResult.cacheStatus === 'MISS') {
+                <span class="text-amber-700">Origin Contacted: YES</span>
+              } @else {
+                <span class="text-emerald-700">Origin Contacted: NO</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Narrative Explanation Footer -->
+        <div class="mt-3 pt-3 border-t border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-600 gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="font-semibold text-slate-900">Request Journey:</span>
+            <span>
+              {{ lastResult.cacheStatus === 'HIT'
+                ? 'Client → CDN Router → Selected Edge (RAM Cache HIT) → Client'
+                : 'Client → CDN Router → Selected Edge (Cache MISS) → Origin Storage (:8000) → Selected Edge → Client' }}
+            </span>
+          </div>
+          @if (speedupFactor) {
+            <div class="flex items-center gap-1 text-emerald-700 font-bold bg-emerald-100/80 px-2 py-0.5 rounded text-[11px]">
+              <span>⚡ Cache speedup: {{ speedupFactor }}x faster than origin fetch!</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Result Metadata: Display all 7 Required Fields -->
+      <div class="space-y-2">
+        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+          Request Result Breakdown
+        </h4>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Request ID</span>
+            <div class="font-mono text-xs font-bold text-slate-900 truncate mt-1" [title]="lastResult.requestId">
+              {{ lastResult.requestId }}
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Requested File</span>
+            <div class="font-mono text-xs font-bold text-blue-600 truncate mt-1" [title]="lastResult.filename">
+              {{ lastResult.filename }}
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Selected Edge</span>
+            <div class="text-xs font-bold text-slate-900 truncate mt-1" [title]="lastResult.selectedEdge">
+              {{ lastResult.selectedEdge }}
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Cache Status</span>
+            <div class="mt-1">
+              <span
+                [ngClass]="lastResult.cacheStatus === 'HIT' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold"
+              >
+                {{ lastResult.cacheStatus }}
+              </span>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Response Latency</span>
+            <div class="text-xs font-bold text-slate-900 mt-1">
+              {{ lastResult.latencyMs }} ms
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Origin Contacted</span>
+            <div class="mt-1">
+              <span
+                [ngClass]="lastResult.originContacted === 'Yes' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'"
+                class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold"
+              >
+                {{ lastResult.originContacted }}
+              </span>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <span class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">HTTP Status</span>
+            <div class="text-xs font-bold text-emerald-600 mt-1">
+              {{ lastResult.statusCode || lastResult.status }} OK
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick "Send Again" button -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-blue-50/60 border border-blue-200 rounded-lg p-3 text-xs">
+        <div class="text-slate-700">
+          <span class="font-semibold">Test consecutive caching: </span>
+          <span>Send another request to <code class="font-mono text-blue-700 font-bold">{{ selectedFile }}</code> to verify cache hit behavior.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="sendSingleRequest()"
+            [disabled]="loading"
+            class="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded font-semibold text-xs transition flex items-center gap-1 shadow-xs"
+          >
+            <lucide-icon [img]="icons.RefreshCw" class="w-3 h-3" [class.animate-spin]="loading"></lucide-icon>
+            <span>Send Again ({{ selectedFile }})</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Content Payload & Headers Drawer -->
+      <div class="border border-slate-200 rounded-lg overflow-hidden">
+        <button
+          type="button"
+          (click)="showPayload = !showPayload"
+          class="w-full px-4 py-2 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-semibold text-slate-700 transition"
+        >
+          <span>Payload &amp; HTTP Response Headers</span>
+          <lucide-icon [img]="showPayload ? icons.ChevronUp : icons.ChevronDown" class="w-3.5 h-3.5 text-slate-500"></lucide-icon>
+        </button>
+
+        @if (showPayload) {
+          <div class="p-4 bg-white border-t border-slate-200 space-y-3">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px] font-mono">
+              <div class="bg-slate-50 p-2 rounded border border-slate-200">
+                <span class="text-slate-400 block text-[9px] uppercase">Content-Type</span>
+                <span class="text-slate-800 font-semibold">{{ lastResult.contentType }}</span>
+              </div>
+              <div class="bg-slate-50 p-2 rounded border border-slate-200">
+                <span class="text-slate-400 block text-[9px] uppercase">ETag</span>
+                <span class="text-slate-800 font-semibold truncate block">{{ lastResult.etag }}</span>
+              </div>
+              <div class="bg-slate-50 p-2 rounded border border-slate-200">
+                <span class="text-slate-400 block text-[9px] uppercase">X-Routing-Strategy</span>
+                <span class="text-blue-700 font-semibold">{{ lastResult.strategy }}</span>
+              </div>
+              <div class="bg-slate-50 p-2 rounded border border-slate-200">
+                <span class="text-slate-400 block text-[9px] uppercase">X-Origin-Contacted</span>
+                <span class="font-semibold" [ngClass]="lastResult.originContacted === 'Yes' ? 'text-amber-700' : 'text-emerald-700'">
+                  {{ lastResult.originContacted }}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[11px] font-semibold text-slate-600 block mb-1">Body Preview:</span>
+              <pre class="text-xs font-mono bg-slate-900 text-slate-200 p-3 rounded-lg overflow-x-auto max-h-40 whitespace-pre-wrap">{{ lastResult.body || '(Empty body)' }}</pre>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Session Dispatch History -->
+  @if (requestHistory.length > 0) {
+    <div class="space-y-3 pt-3 border-t border-slate-100">
+      <div class="flex items-center justify-between">
+        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+          <lucide-icon [img]="icons.Clock" class="w-3.5 h-3.5 text-slate-500"></lucide-icon>
+          <span>Session Requests Log ({{ requestHistory.length }} dispatched)</span>
+        </h4>
+        <span class="text-[11px] text-slate-400">Notice first MISS followed by subsequent HITs</span>
+      </div>
+
+      <div class="border border-slate-200 rounded-lg overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold text-[10px] uppercase tracking-wider">
+              <tr>
+                <th class="py-2 px-3">#</th>
+                <th class="py-2 px-3">Time</th>
+                <th class="py-2 px-3">Request ID</th>
+                <th class="py-2 px-3">File</th>
+                <th class="py-2 px-3">Edge Node</th>
+                <th class="py-2 px-3">Cache Status</th>
+                <th class="py-2 px-3">Origin Contacted</th>
+                <th class="py-2 px-3 text-right">Latency</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white font-medium">
+              @for (req of requestHistory; track $index) {
+                <tr class="hover:bg-slate-50 transition">
+                  <td class="py-2 px-3 text-slate-400 font-mono text-[11px]">#{{ req.sequence }}</td>
+                  <td class="py-2 px-3 text-slate-500 text-[11px]">{{ req.dispatchedAt }}</td>
+                  <td class="py-2 px-3 font-mono text-[11px] text-slate-700 truncate max-w-[140px]" [title]="req.requestId">
+                    {{ req.requestId }}
+                  </td>
+                  <td class="py-2 px-3 font-mono text-[11px] text-blue-600 font-semibold">{{ req.filename }}</td>
+                  <td class="py-2 px-3 text-slate-700">{{ req.selectedEdge }}</td>
+                  <td class="py-2 px-3">
+                    <span
+                      [ngClass]="req.cacheStatus === 'HIT' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'"
+                      class="px-2 py-0.5 rounded text-[10px] font-bold"
+                    >
+                      {{ req.cacheStatus }}
+                    </span>
+                  </td>
+                  <td class="py-2 px-3">
+                    <span class="font-semibold" [ngClass]="req.originContacted === 'Yes' ? 'text-amber-700' : 'text-emerald-700'">
+                      {{ req.originContacted }}
+                    </span>
+                  </td>
+                  <td class="py-2 px-3 text-right font-mono text-slate-900 font-bold">
+                    {{ req.latencyMs }} ms
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+</div>
