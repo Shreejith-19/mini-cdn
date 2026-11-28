@@ -1,0 +1,385 @@
+<div class="space-y-6">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200">
+    <div>
+      <h2 class="text-xl font-bold text-slate-900 tracking-tight">Edge Servers Fleet</h2>
+      <p class="text-xs text-slate-500 mt-0.5">
+        Independent geographic Points of Presence (PoPs) with autonomous LRU caches and failure simulation.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span class="text-xs text-slate-500 font-medium">Status Indicators:</span>
+      <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        Healthy
+      </span>
+      <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+        Degraded
+      </span>
+      <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+        Offline
+      </span>
+    </div>
+  </div>
+
+  <!-- Four Edge Server Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    @for (edge of edges; track edge.id) {
+      <div
+        [ngClass]="edge.statusColor === 'red' ? 'border-rose-200 bg-rose-50/20' : edge.statusColor === 'yellow' ? 'border-amber-200 bg-amber-50/20' : 'border-slate-200 hover:border-slate-300'"
+        class="bg-white border rounded-xl p-5 shadow-sm space-y-4 transition"
+      >
+        <!-- Top Node Header -->
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div
+              [ngClass]="edge.statusColor === 'red' ? 'bg-rose-100 text-rose-700 border border-rose-200' : edge.statusColor === 'yellow' ? 'bg-amber-100 text-amber-700 border border-amber-200' : 'bg-blue-50 text-blue-600 border border-blue-100'"
+              class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm"
+            >
+              <lucide-icon [img]="icons.Server" class="w-5 h-5"></lucide-icon>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-bold text-slate-900 text-base">{{ edge.name }}</h3>
+                <span class="font-mono text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                  :{{ edge.port }}
+                </span>
+              </div>
+              <span class="text-xs text-slate-500">{{ edge.location }}</span>
+            </div>
+          </div>
+
+          @if (edge.statusColor === 'red') {
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              {{ edge.statusLabel }}
+            </span>
+          } @else if (edge.statusColor === 'yellow') {
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              {{ edge.statusLabel }}
+            </span>
+          } @else {
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              {{ edge.statusLabel }}
+            </span>
+          }
+        </div>
+
+        <!-- Metrics Breakdown Grid -->
+        <div class="grid grid-cols-3 gap-2.5 p-3.5 bg-slate-50 rounded-xl border border-slate-100 text-center text-xs">
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Config Latency</span>
+            <span class="text-sm font-bold text-slate-900 mt-0.5 block">{{ edge.simulatedLatencyMs }} ms</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Total Requests</span>
+            <span class="text-sm font-bold text-slate-900 mt-0.5 block">{{ edge.totalRequests.toLocaleString() }}</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Cache Hit Ratio</span>
+            <span class="text-sm font-bold text-blue-600 mt-0.5 block">{{ edge.hitRatio }}</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Cache Hits</span>
+            <span class="text-xs font-semibold text-emerald-600 mt-0.5 block">{{ edge.cacheHits.toLocaleString() }}</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Cache Misses</span>
+            <span class="text-xs font-semibold text-amber-600 mt-0.5 block">{{ edge.cacheMisses.toLocaleString() }}</span>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Cached Objects</span>
+            <span class="text-xs font-bold text-purple-600 mt-0.5 block">{{ edge.cachedObjectsCount }} / 100</span>
+          </div>
+        </div>
+
+        <!-- Cached Objects Visual Bar -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-slate-500">
+            <span class="flex items-center gap-1">
+              <lucide-icon [img]="icons.HardDrive" class="w-3.5 h-3.5 text-slate-400"></lucide-icon>
+              In-Memory LRU Cache Usage
+            </span>
+            <span class="font-semibold text-slate-700">{{ edge.cachedObjectsCount }}% capacity</span>
+          </div>
+          <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+            <div
+              class="bg-blue-600 h-full rounded-full transition-all duration-300"
+              [style.width.%]="edge.cachedObjectsCount > 100 ? 100 : edge.cachedObjectsCount"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Interactions Bar -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <button
+            type="button"
+            (click)="openDetails(edge)"
+            class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm transition flex items-center gap-1.5"
+          >
+            <span>View Details</span>
+            <lucide-icon [img]="icons.ArrowRight" class="w-3.5 h-3.5"></lucide-icon>
+          </button>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              [disabled]="actionLoading[edge.port]"
+              (click)="handleClearCache(edge.port, edge.name)"
+              class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-medium transition flex items-center gap-1.5 shadow-sm"
+              title="Purge this edge's LRU cache"
+            >
+              <lucide-icon [img]="icons.Trash2" class="w-3.5 h-3.5 text-slate-400"></lucide-icon>
+              <span>Clear Cache</span>
+            </button>
+
+            @if (edge.disabled) {
+              <button
+                type="button"
+                [disabled]="actionLoading[edge.id]"
+                (click)="handleRecoverServer(edge.id)"
+                class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm transition flex items-center gap-1.5"
+              >
+                <lucide-icon [img]="icons.RefreshCw" class="w-3.5 h-3.5" [class.animate-spin]="actionLoading[edge.id]"></lucide-icon>
+                <span>Recover Server</span>
+              </button>
+            } @else {
+              <button
+                type="button"
+                [disabled]="actionLoading[edge.id]"
+                (click)="handleSimulateFailure(edge.id)"
+                class="px-3 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-semibold transition flex items-center gap-1.5 shadow-sm"
+              >
+                <lucide-icon [img]="icons.AlertTriangle" class="w-3.5 h-3.5 text-rose-500"></lucide-icon>
+                <span>Simulate Failure</span>
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- View Details Modal Panel -->
+  @if (selectedEdge) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+              <lucide-icon [img]="icons.Server" class="w-5 h-5"></lucide-icon>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-bold text-slate-900">{{ selectedEdge.name }}</h3>
+                <span class="font-mono text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                  Port :{{ selectedEdge.port }}
+                </span>
+              </div>
+              <span class="text-xs text-slate-500">{{ selectedEdge.location }}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            @if (selectedEdge.statusColor === 'red') {
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                {{ selectedEdge.statusLabel }}
+              </span>
+            } @else if (selectedEdge.statusColor === 'yellow') {
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                {{ selectedEdge.statusLabel }}
+              </span>
+            } @else {
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                {{ selectedEdge.statusLabel }}
+              </span>
+            }
+            <button
+              type="button"
+              (click)="closeDetails()"
+              class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
+            >
+              <lucide-icon [img]="icons.X" class="w-5 h-5"></lucide-icon>
+            </button>
+          </div>
+        </div>
+
+        <!-- Modal Content Body -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6 text-xs">
+          <div>
+            <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3">Edge Performance Metrics</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span class="text-[10px] uppercase font-bold text-slate-400">Total Requests</span>
+                <div class="text-lg font-bold text-slate-900 mt-0.5">{{ selectedEdge.totalRequests.toLocaleString() }}</div>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span class="text-[10px] uppercase font-bold text-slate-400">Cache Hit Ratio</span>
+                <div class="text-lg font-bold text-blue-600 mt-0.5">{{ selectedEdge.hitRatio }}</div>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span class="text-[10px] uppercase font-bold text-slate-400">Cache Hits / Misses</span>
+                <div class="text-xs font-bold text-slate-800 mt-1">
+                  <span class="text-emerald-600">{{ selectedEdge.cacheHits.toLocaleString() }}</span> /
+                  <span class="text-amber-600">{{ selectedEdge.cacheMisses.toLocaleString() }}</span>
+                </div>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <span class="text-[10px] uppercase font-bold text-slate-400">Data Egress</span>
+                <div class="text-lg font-bold text-purple-600 mt-0.5">{{ selectedEdge.bytesServed }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cached Objects Table -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                <lucide-icon [img]="icons.Database" class="w-3.5 h-3.5 text-blue-600"></lucide-icon>
+                In-Memory LRU Cached Objects ({{ edgeDetails.cacheObjects.length }})
+              </h4>
+              <span class="text-[11px] text-slate-400">Max Capacity: 100 &bull; TTL: 60s</span>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+              @if (edgeDetails.loading) {
+                <div class="py-8 text-center text-slate-400">Loading cache metadata...</div>
+              } @else if (edgeDetails.cacheObjects.length === 0) {
+                <div class="py-8 text-center text-slate-400 font-sans">
+                  Cache is empty. Send a request to populate this edge node's in-memory cache.
+                </div>
+              } @else {
+                <div class="max-h-48 overflow-y-auto">
+                  <table class="w-full text-left font-mono text-[11px]">
+                    <thead>
+                      <tr class="bg-slate-100 border-b border-slate-200 text-slate-500 font-semibold text-[10px]">
+                        <th class="py-2 px-3">Cache Key</th>
+                        <th class="py-2 px-3">Size</th>
+                        <th class="py-2 px-3">Hits</th>
+                        <th class="py-2 px-3">Expires In</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200/60">
+                      @for (obj of edgeDetails.cacheObjects; track obj.key) {
+                        <tr class="hover:bg-white transition-colors">
+                          <td class="py-2 px-3 font-semibold text-blue-600 truncate max-w-[200px]">{{ obj.key }}</td>
+                          <td class="py-2 px-3 text-slate-600 font-sans">{{ obj.sizeFormatted || obj.size + ' B' }}</td>
+                          <td class="py-2 px-3 text-slate-900 font-semibold font-sans">{{ obj.hits || 1 }}</td>
+                          <td class="py-2 px-3 font-sans text-emerald-600 font-medium">{{ obj.expiresInSec ?? obj.ttlRemainingSeconds ?? 0 }}s</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Edge Node Recent Requests Table -->
+          <div>
+            <h4 class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <lucide-icon [img]="icons.Clock" class="w-3.5 h-3.5 text-blue-600"></lucide-icon>
+              Recent Requests Processed by {{ selectedEdge.name }}
+            </h4>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+              @if (matchedRequests.length === 0) {
+                <div class="py-6 text-center text-slate-400 font-sans">
+                  No recent requests logged for this edge node in buffer.
+                </div>
+              } @else {
+                <div class="max-h-48 overflow-y-auto">
+                  <table class="w-full text-left font-mono text-[11px]">
+                    <thead>
+                      <tr class="bg-slate-100 border-b border-slate-200 text-slate-500 font-semibold text-[10px]">
+                        <th class="py-2 px-3">Request ID</th>
+                        <th class="py-2 px-3">Filename</th>
+                        <th class="py-2 px-3">Cache</th>
+                        <th class="py-2 px-3">Latency</th>
+                        <th class="py-2 px-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200/60">
+                      @for (req of matchedRequests; track req.requestId || req.id) {
+                        <tr class="hover:bg-white transition-colors">
+                          <td class="py-2 px-3 text-slate-500">{{ req.requestId || req.id }}</td>
+                          <td class="py-2 px-3 font-semibold text-slate-900">{{ req.requestedFilename || req.filename }}</td>
+                          <td class="py-2 px-3 font-sans">
+                            <span
+                              [ngClass]="req.cacheStatus === 'HIT' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'"
+                              class="px-1.5 py-0.5 rounded text-[10px] font-bold"
+                            >
+                              {{ req.cacheStatus }}
+                            </span>
+                          </td>
+                          <td class="py-2 px-3 text-slate-700 font-semibold">{{ req.responseLatency ?? req.latencyMs ?? 0 }} ms</td>
+                          <td class="py-2 px-3 font-sans text-emerald-600 font-semibold">{{ req.httpStatusCode || 200 }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer Controls -->
+        <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <a
+            [href]="'http://localhost:' + selectedEdge.port + '/'"
+            target="_blank"
+            rel="noreferrer"
+            class="text-slate-600 hover:text-blue-600 flex items-center gap-1 font-semibold transition"
+          >
+            <span>Open Diagnostic Web Page</span>
+            <lucide-icon [img]="icons.ExternalLink" class="w-3.5 h-3.5"></lucide-icon>
+          </a>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              [disabled]="actionLoading[selectedEdge.port]"
+              (click)="handleClearCache(selectedEdge.port, selectedEdge.name)"
+              class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-medium transition flex items-center gap-1.5 shadow-sm"
+            >
+              <lucide-icon [img]="icons.Trash2" class="w-3.5 h-3.5 text-slate-500"></lucide-icon>
+              <span>Clear Cache</span>
+            </button>
+
+            @if (selectedEdge.disabled) {
+              <button
+                type="button"
+                [disabled]="actionLoading[selectedEdge.id]"
+                (click)="handleRecoverServer(selectedEdge.id)"
+                class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm transition flex items-center gap-1.5"
+              >
+                <lucide-icon [img]="icons.RefreshCw" class="w-3.5 h-3.5" [class.animate-spin]="actionLoading[selectedEdge.id]"></lucide-icon>
+                <span>Recover Server</span>
+              </button>
+            } @else {
+              <button
+                type="button"
+                [disabled]="actionLoading[selectedEdge.id]"
+                (click)="handleSimulateFailure(selectedEdge.id)"
+                class="px-3.5 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 font-semibold transition flex items-center gap-1.5 shadow-sm"
+              >
+                <lucide-icon [img]="icons.AlertTriangle" class="w-3.5 h-3.5 text-rose-500"></lucide-icon>
+                <span>Simulate Failure</span>
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>

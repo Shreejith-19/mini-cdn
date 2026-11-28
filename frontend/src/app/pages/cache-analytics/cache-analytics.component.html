@@ -1,0 +1,335 @@
+<div class="space-y-6">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-bold text-slate-900 tracking-tight">Cache Analytics &amp; Efficiency</h2>
+      <p class="text-xs text-slate-500 mt-0.5">
+        Real-time telemetry on in-memory LRU cache hit ratios, object eviction behaviors, and origin offload distribution.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        [disabled]="purging"
+        (click)="triggerPurgeAllConfirmation()"
+        class="flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 disabled:opacity-50 text-xs font-bold text-rose-700 shadow-sm transition"
+        title="Clear all 4 edge caches (requires confirmation)"
+      >
+        <lucide-icon [img]="icons.Trash2" class="w-3.5 h-3.5 text-rose-600" [class.animate-spin]="purging"></lucide-icon>
+        <span>{{ purging ? 'Purging Caches...' : 'Clear All Four Edge Caches' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Success Notification Banner -->
+  @if (purgeNotice) {
+    <div class="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between shadow-xs">
+      <div class="flex items-center gap-2">
+        <lucide-icon [img]="icons.CheckCircle2" class="w-4 h-4 text-emerald-600 shrink-0"></lucide-icon>
+        <span class="font-medium">{{ purgeNotice }}</span>
+      </div>
+      <button type="button" (click)="purgeNotice = null" class="text-emerald-600 hover:text-emerald-800">
+        <lucide-icon [img]="icons.X" class="w-3.5 h-3.5"></lucide-icon>
+      </button>
+    </div>
+  }
+
+  <!-- Section 1: Top KPI Metric Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Overall Hit Ratio</span>
+        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <lucide-icon [img]="icons.Zap" class="w-4 h-4"></lucide-icon>
+        </div>
+      </div>
+      <div class="mt-2">
+        <div class="text-2xl font-bold text-slate-900 tracking-tight">{{ overallHitRatio }}</div>
+        <div class="flex items-center gap-1.5 mt-1">
+          <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+            <div
+              class="bg-emerald-500 h-full rounded-full transition-all duration-500"
+              [style.width.%]="overallHitRatioNum > 100 ? 100 : overallHitRatioNum"
+            ></div>
+          </div>
+          <span class="text-[10px] font-semibold text-emerald-600">Offload</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Cache Hits</span>
+        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+          <lucide-icon [img]="icons.CheckCircle2" class="w-4 h-4"></lucide-icon>
+        </div>
+      </div>
+      <div class="mt-2">
+        <div class="text-2xl font-bold text-slate-900 tracking-tight">{{ totalHits.toLocaleString() }}</div>
+        <span class="text-xs text-blue-600 font-medium">Served directly from memory</span>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Cache Misses</span>
+        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+          <lucide-icon [img]="icons.AlertTriangle" class="w-4 h-4"></lucide-icon>
+        </div>
+      </div>
+      <div class="mt-2">
+        <div class="text-2xl font-bold text-slate-900 tracking-tight">{{ totalMisses.toLocaleString() }}</div>
+        <span class="text-xs text-amber-600 font-medium">Uncached asset lookups</span>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Origin Requests</span>
+        <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+          <lucide-icon [img]="icons.HardDrive" class="w-4 h-4"></lucide-icon>
+        </div>
+      </div>
+      <div class="mt-2">
+        <div class="text-2xl font-bold text-slate-900 tracking-tight">{{ originRequests.toLocaleString() }}</div>
+        <span class="text-xs text-purple-600 font-medium">Authoritative storage fetches</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: Cache Hit/Miss Distribution Visualizations -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Cache Hit/Miss Distribution</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Ratio of cached responses vs origin roundtrips</p>
+        </div>
+        <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+          {{ overallHitRatio }} Hit Ratio
+        </span>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-between h-64">
+        <div class="w-full sm:w-1/2 h-full relative p-2">
+          <canvas #pieCanvas></canvas>
+        </div>
+
+        <div class="w-full sm:w-1/2 space-y-3 text-xs pr-4">
+          <div class="p-3 bg-emerald-50/50 border border-emerald-100 rounded-lg flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+              <span class="font-semibold text-slate-800">Cache Hits</span>
+            </div>
+            <span class="font-bold text-emerald-700">{{ totalHits.toLocaleString() }}</span>
+          </div>
+
+          <div class="p-3 bg-amber-50/50 border border-amber-100 rounded-lg flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+              <span class="font-semibold text-slate-800">Cache Misses</span>
+            </div>
+            <span class="font-bold text-amber-700">{{ totalMisses.toLocaleString() }}</span>
+          </div>
+
+          <div class="p-2.5 bg-slate-50 rounded-lg text-[11px] text-slate-500 flex justify-between">
+            <span>Egress Bandwidth Saved:</span>
+            <span class="font-semibold text-slate-900">{{ bandwidthSaved }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Per-Edge Hits vs Misses Distribution</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Cache performance across 4 independent edge servers</p>
+        </div>
+        <span class="text-[11px] text-slate-400">Node Comparison</span>
+      </div>
+
+      <div class="h-64 w-full relative">
+        <canvas #edgeBarCanvas></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Dedicated Per-Edge Cache Performance Table -->
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <h3 class="text-sm font-bold text-slate-900">Per-Edge Cache Performance</h3>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Live statistics and LRU occupancy for each independent Point of Presence (PoP)
+        </p>
+      </div>
+      <span class="text-xs text-slate-400">Cache Capacity: 100 entries &bull; TTL: 60s</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+            <th class="py-2.5 px-4">Edge Node</th>
+            <th class="py-2.5 px-4">Port</th>
+            <th class="py-2.5 px-4">Health</th>
+            <th class="py-2.5 px-4">Total Requests</th>
+            <th class="py-2.5 px-4">Cache Hits</th>
+            <th class="py-2.5 px-4">Cache Misses</th>
+            <th class="py-2.5 px-4">Hit Ratio</th>
+            <th class="py-2.5 px-4">In-Memory Objects</th>
+            <th class="py-2.5 px-4">Bytes Served</th>
+            <th class="py-2.5 px-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          @for (node of perEdgeData; track node.id) {
+            <tr class="hover:bg-slate-50/80 transition-colors">
+              <td class="py-3 px-4 font-semibold text-slate-900">
+                <div class="flex items-center gap-2">
+                  <lucide-icon [img]="icons.Server" class="w-3.5 h-3.5 text-slate-400"></lucide-icon>
+                  <span>{{ node.name }}</span>
+                </div>
+                <span class="text-[11px] text-slate-400 font-normal">{{ node.region }}</span>
+              </td>
+              <td class="py-3 px-4 font-mono text-slate-600">:{{ node.port }}</td>
+              <td class="py-3 px-4">
+                <span
+                  [ngClass]="node.status === 'HEALTHY' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'"
+                  class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium border"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full" [ngClass]="node.status === 'HEALTHY' ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                  {{ node.status }}
+                </span>
+              </td>
+              <td class="py-3 px-4 font-mono font-bold text-slate-800">{{ node.totalRequests.toLocaleString() }}</td>
+              <td class="py-3 px-4 font-mono text-emerald-600 font-semibold">{{ node.hits.toLocaleString() }}</td>
+              <td class="py-3 px-4 font-mono text-amber-600 font-semibold">{{ node.misses.toLocaleString() }}</td>
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-2">
+                  <div class="w-16 bg-slate-100 h-2 rounded-full overflow-hidden">
+                    <div
+                      class="bg-emerald-500 h-full rounded-full"
+                      [style.width.%]="node.hitRatio > 100 ? 100 : node.hitRatio"
+                    ></div>
+                  </div>
+                  <span class="font-mono font-bold text-slate-800 text-xs">{{ node.hitRatio }}%</span>
+                </div>
+              </td>
+              <td class="py-3 px-4 font-mono text-slate-700">{{ node.cachedCount }} / 100</td>
+              <td class="py-3 px-4 text-slate-600">{{ node.bytesServed }}</td>
+              <td class="py-3 px-4 text-right">
+                <button
+                  type="button"
+                  [disabled]="purging"
+                  (click)="triggerSinglePurgeConfirmation(node.port)"
+                  class="px-2.5 py-1 text-[11px] font-semibold text-rose-600 hover:text-rose-800 border border-rose-200 bg-white hover:bg-rose-50 rounded transition disabled:opacity-50"
+                  [title]="'Clear cache on ' + node.name"
+                >
+                  Clear Cache
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Section 4: Authoritative Origin Files Table -->
+  <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-bold text-slate-900">Authoritative Origin Content Catalog</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Static files stored on Origin Server (:8000) cached by edge nodes</p>
+      </div>
+      <span class="text-xs text-slate-400">{{ originFiles.length }} assets available</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+            <th class="py-2.5 px-4">Filename</th>
+            <th class="py-2.5 px-4">Content-Type</th>
+            <th class="py-2.5 px-4">Size</th>
+            <th class="py-2.5 px-4">Origin Path</th>
+            <th class="py-2.5 px-4">Cache Policy</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 font-mono">
+          @if (originFiles.length === 0) {
+            <tr>
+              <td colspan="5" class="text-center py-6 text-slate-400 text-xs font-sans">
+                Connecting to Origin Storage (:8000)...
+              </td>
+            </tr>
+          } @else {
+            @for (file of originFiles; track file.filename) {
+              <tr class="hover:bg-slate-50/80 transition-colors">
+                <td class="py-3 px-4 font-semibold text-blue-600">{{ file.filename }}</td>
+                <td class="py-3 px-4 text-slate-600 font-sans">{{ file.mimeType }}</td>
+                <td class="py-3 px-4 text-slate-700 font-sans">{{ file.sizeFormatted || file.size + ' B' }}</td>
+                <td class="py-3 px-4 text-slate-400 text-[11px]">{{ file.url }}</td>
+                <td class="py-3 px-4 font-sans">
+                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-medium border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    LRU Eligible (60s TTL)
+                  </span>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal for Clearing Caches -->
+  @if (showConfirmModal) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+      <div class="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <lucide-icon [img]="icons.AlertOctagon" class="w-5 h-5"></lucide-icon>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-base font-bold text-slate-900">
+              {{ edgeToPurge ? 'Purge Cache on Port :' + edgeToPurge + '?' : 'Purge All Four Edge Caches?' }}
+            </h3>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              {{ edgeToPurge
+                ? 'This will flush all in-memory LRU cache entries on Port :' + edgeToPurge + '. Subsequent requests to this node will result in cache misses and trigger authoritative origin fetches.'
+                : 'This action will immediately flush all in-memory LRU cached objects across Mumbai, Singapore, Frankfurt, and New York edge servers. All subsequent client requests will result in cold cache misses until repopulated.' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs flex items-center gap-2">
+          <lucide-icon [img]="icons.AlertTriangle" class="w-4 h-4 text-amber-600 shrink-0"></lucide-icon>
+          <span>Confirmation required: This operation cannot be reversed.</span>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button
+            type="button"
+            (click)="showConfirmModal = false"
+            class="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="handleConfirmPurge()"
+            class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5"
+          >
+            <lucide-icon [img]="icons.Trash2" class="w-3.5 h-3.5"></lucide-icon>
+            <span>Confirm &amp; Purge Caches</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
